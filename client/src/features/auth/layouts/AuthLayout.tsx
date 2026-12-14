@@ -60,10 +60,10 @@ const LoginHero = () => (
   </div>
 );
 
-const RegisterHero = () => (
+const RegisterHero = ({ iconColor }: { iconColor: string }) => (
   <div className="auth-layout__hero-inner auth-layout__hero-inner--register">
     <div className="auth-layout__hero-brand">
-      <AppIcon />
+      <AppIcon iconColor={iconColor} />
       <span>PYNKX</span>
     </div>
     <h2 className="auth-layout__hero-title">Your circle, zero noise.</h2>
@@ -93,7 +93,7 @@ export const AuthLayout = ({ variant, title, subtitle, children }: AuthLayoutPro
   return (
     <main className={`auth-layout auth-layout--${variant}`}>
       <aside className="auth-layout__hero" aria-hidden={false}>
-        {variant === 'login' ? <LoginHero /> : <RegisterHero />}
+        {variant === 'login' ? <LoginHero /> : <RegisterHero iconColor={theme === 'light' ? '#ffffff' : '#171119'} />}
       </aside>
 
       <section className="auth-layout__panel">

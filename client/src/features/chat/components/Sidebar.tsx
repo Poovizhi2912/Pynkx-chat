@@ -70,6 +70,7 @@ export const Sidebar = ({
   isLoading = false,
 }: SidebarProps) => {
   const { theme, toggleTheme } = useTheme();
+  console.log('theme', theme);
   const hasSearch = searchQuery.trim().length > 0;
   const [prefsVersion, bumpPrefs] = useState(0);
   const [peopleFilter, setPeopleFilter] = useState<SidebarPeopleFilter>(() =>
@@ -333,7 +334,7 @@ export const Sidebar = ({
     <aside className="sidebar">
       <header className="sidebar__header">
         <div className="sidebar__brand">
-          <AppIcon/>
+          <AppIcon iconColor={theme === 'light' ? '#ffffff' : '#171119'} />
           <h1 className="sidebar__title">PYNKX</h1>
         </div>
 
