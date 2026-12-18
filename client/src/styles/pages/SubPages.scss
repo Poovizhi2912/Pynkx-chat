@@ -162,6 +162,34 @@
     }
   }
 
+  &__link {
+    display: flex;
+    flex-direction: column;
+    gap: $space-3;
+    padding-top: $space-3;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  &__link-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-3;
+  }
+
+  &__link-url {
+    flex: 1;
+    min-width: min(100%, 220px);
+    margin: 0;
+    padding: $space-3 $space-4;
+    border-radius: $radius-md;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface-alt);
+    font-size: $font-size-xs;
+    color: var(--text-secondary);
+    word-break: break-all;
+  }
+
   &__row {
     @include flex-between;
     gap: $space-4;

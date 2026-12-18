@@ -72,6 +72,20 @@ export const SettingsPage = () => {
     };
   }, [socket]);
 
+  const privateLink = user?.username
+    ? `${window.location.origin}/contact/${user.username}`
+    : '';
+
+  const handleCopyPrivateLink = async () => {
+    if (!privateLink) return;
+    try {
+      await navigator.clipboard.writeText(privateLink);
+      showToast('Private link copied', 'success');
+    } catch {
+      showToast('Could not copy the private link', 'error');
+    }
+  };
+
   const handleLogout = async () => {
     await logout();
     showToast('Signed out', 'info');
@@ -252,6 +266,27 @@ export const SettingsPage = () => {
                     : 'Private'}
             </button>
           </div>
+          {privateLink && (
+            <div className="subpage__link">
+              <div className="subpage__row-info">
+                <strong>Your private link</strong>
+                <span>
+                  This link is yours, whether you joined through someone else or you are sharing it.
+                  People who open it can chat with you and stay private until you make them public.
+                </span>
+              </div>
+              <div className="subpage__link-row">
+                <code className="subpage__link-url">{privateLink}</code>
+                <button
+                  type="button"
+                  className="subpage__btn subpage__btn--secondary"
+                  onClick={() => void handleCopyPrivateLink()}
+                >
+                  Copy link
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="subpage__card">
