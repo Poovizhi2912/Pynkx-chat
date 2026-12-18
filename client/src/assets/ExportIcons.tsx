@@ -128,6 +128,26 @@ export function PinIcon() {
     );
 }
 
+export function UserAddIcon() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+            <circle cx="6.75" cy="5.25" r="2.75" stroke="currentColor" strokeWidth="1.5" />
+            <path
+                d="M1.5 15.75c0-2.9 2.35-5.25 5.25-5.25s5.25 2.35 5.25 5.25"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+            />
+            <path
+                d="M13.5 5.25v4.5M11.25 7.5h4.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+            />
+        </svg>
+    );
+}
+
 export function AppIcon({iconColor}: {iconColor: string}) {
     return (
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">

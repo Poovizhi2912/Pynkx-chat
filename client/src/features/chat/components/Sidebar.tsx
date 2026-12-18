@@ -26,7 +26,14 @@ import {
 import { useChatStore } from '../../../stores/chatStore';
 import { isGroupConversation, resolveContactGroup } from '../utils/conversationDisplay';
 import '../../../styles/components/Sidebar.scss';
-import { AppIcon, DarkThemeIcon, LightThemeIcon, PinIcon, SettingsIcon } from '../../../assets/ExportIcons';
+import {
+  AppIcon,
+  DarkThemeIcon,
+  LightThemeIcon,
+  PinIcon,
+  SettingsIcon,
+  UserAddIcon,
+} from '../../../assets/ExportIcons';
 
 interface SidebarProps {
   currentUser: User;
@@ -79,7 +86,7 @@ export const Sidebar = ({
   );
   const [personContextMenu, setPersonContextMenu] =
     useState<SidebarPersonContextMenuState | null>(null);
-  const [createGroupForPersonId, setCreateGroupForPersonId] = useState<string | null>(null);
+  const [createGroupModal, setCreateGroupModal] = useState<{ seedMemberId?: string } | null>(null);
   const [addPeopleConversationId, setAddPeopleConversationId] = useState<string | null>(null);
   const [isAddingGroupMembers, setIsAddingGroupMembers] = useState(false);
 
@@ -428,6 +435,16 @@ export const Sidebar = ({
             </button>
           </div>
         )}
+        {onStartChat && !hasSearch && peopleFilter === 'groups' && (
+          <button
+            type="button"
+            className="sidebar__create-group-btn"
+            onClick={() => setCreateGroupModal({})}
+          >
+            <UserAddIcon />
+            <span>Create New Group</span>
+          </button>
+        )}
       </div>
 
       <div className="sidebar__body">
@@ -448,7 +465,7 @@ export const Sidebar = ({
             </div>
           ) : showGroupsView && groupConversations.length === 0 ? (
             <div className="sidebar__people-state">
-              No groups yet — right-click a person and choose Add to group
+              No groups yet — tap Create New Group above to get started
             </div>
           ) : showRecentAsConversations && recentConversations.length === 0 ? (
             <div className="sidebar__people-state">
@@ -612,7 +629,9 @@ export const Sidebar = ({
             void addMemberToContactGroup(groupId, contextMenuPerson._id);
             handlePeopleFilterChange('groups');
           }}
-          onRequestCreateGroup={() => setCreateGroupForPersonId(contextMenuPerson._id)}
+          onRequestCreateGroup={() =>
+            setCreateGroupModal({ seedMemberId: contextMenuPerson._id })
+          }
         />
       )}
 
@@ -639,16 +658,18 @@ export const Sidebar = ({
       />
 
       <CreateGroupModal
-        open={createGroupForPersonId !== null}
+        open={createGroupModal !== null}
         currentUserId={currentUser._id}
         people={peopleForGroupPicker}
-        initialMemberIds={createGroupForPersonId ? [createGroupForPersonId] : []}
-        onClose={() => setCreateGroupForPersonId(null)}
+        initialMemberIds={
+          createGroupModal?.seedMemberId ? [createGroupModal.seedMemberId] : []
+        }
+        onClose={() => setCreateGroupModal(null)}
         onCreate={(name, memberIds) => {
           void (async () => {
             const group = await createContactGroup(name, memberIds);
             handlePeopleFilterChange('groups');
-            setCreateGroupForPersonId(null);
+            setCreateGroupModal(null);
             await loadConversations();
             if (group?.conversationId) {
               const conv = useChatStore

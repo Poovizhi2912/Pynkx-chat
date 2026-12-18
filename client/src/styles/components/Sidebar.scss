@@ -102,6 +102,38 @@
     }
   }
 
+  &__create-group-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: $space-2;
+    width: 100%;
+    margin-top: $space-3;
+    padding: $space-3 $space-4;
+    min-height: 2.75rem;
+    border-radius: $radius-full;
+    border: none;
+    background-color: var(--accent-primary);
+    color: var(--text-on-accent);
+    font-size: $font-size-sm;
+    font-weight: 600;
+    line-height: 1.2;
+    transition: background-color $transition-fast, transform $transition-fast;
+    @include reduce-motion;
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    &:hover {
+      background-color: var(--accent-primary-hover);
+    }
+
+    &:active {
+      transform: scale(0.99);
+    }
+  }
+
   &__body {
     flex: 1;
     min-height: 0;

@@ -43,15 +43,15 @@ export const SettingsPage = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const loadVisitors = async () => {
-      setIsLoadingVisitors(true);
+    const loadVisitors = async (silent = false) => {
+      if (!silent) setIsLoadingVisitors(true);
       try {
         const visitors = await getContactLinkVisitorsRequest();
         if (!cancelled) setContactVisitors(visitors);
       } catch {
         if (!cancelled) setContactVisitors([]);
       } finally {
-        if (!cancelled) setIsLoadingVisitors(false);
+        if (!cancelled && !silent) setIsLoadingVisitors(false);
       }
     };
     void loadVisitors();
@@ -61,7 +61,7 @@ export const SettingsPage = () => {
       };
     }
     const reload = () => {
-      void loadVisitors();
+      void loadVisitors(true);
     };
     socket.on('directory_changed', reload);
     socket.on('public_listing_requested', reload);
