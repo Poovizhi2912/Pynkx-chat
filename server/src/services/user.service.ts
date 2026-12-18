@@ -5,6 +5,7 @@ import { UpdateProfileInput } from '../validators/user.validator';
 import {
   getContactLinkDirectoryUserIds,
   getDirectoryManagerForVisitor,
+  getVisitorPublicListingRequested,
   isVisitorDirectoryManaged,
 } from './contactLink.service';
 
@@ -89,6 +90,7 @@ export const toClientUser = async (user: IUser): Promise<Record<string, unknown>
   if (await isVisitorDirectoryManaged(user._id.toString())) {
     payload.directoryManagedByLinkOwner =
       await getDirectoryManagerForVisitor(user._id.toString());
+    payload.publicListingRequested = await getVisitorPublicListingRequested(user._id.toString());
   }
   return payload;
 };

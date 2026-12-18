@@ -15,6 +15,8 @@ export interface User {
     name: string;
     username: string;
   };
+  /** Guest asked the link owner to add them to the public directory */
+  publicListingRequested?: boolean;
 }
 
 export interface ContactLinkVisitor {
@@ -23,5 +25,13 @@ export interface ContactLinkVisitor {
   username: string;
   profilePicture?: string;
   publishedToDirectory: boolean;
+  publicListingRequested?: boolean;
   connectedAt: string;
+}
+
+export interface PublicListingRequest {
+  visitorId: string;
+  name: string;
+  username: string;
+  profilePicture?: string;
 }

@@ -31,6 +31,15 @@ export const updateProfileSchema = z.object({
   }),
 });
 
+export const respondPublicListingSchema = z.object({
+  body: z.object({
+    accept: z.boolean(),
+  }),
+  params: z.object({
+    visitorId: z.string().min(1),
+  }),
+});
+
 export const setContactLinkVisitorPublishedSchema = z.object({
   body: z.object({
     published: z.boolean(),

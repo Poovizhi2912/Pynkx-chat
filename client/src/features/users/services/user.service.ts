@@ -1,4 +1,4 @@
-import type { ContactLinkVisitor, User } from '../types/user.types';
+import type { ContactLinkVisitor, PublicListingRequest, User } from '../types/user.types';
 import { api } from '../../../services/api';
 
 interface UsersListResponse {
@@ -57,4 +57,28 @@ export const setContactLinkVisitorPublishedRequest = async (
   await api.patch(`/users/contact-link/visitors/${encodeURIComponent(visitorId)}/published`, {
     published,
   });
+};
+
+export const requestPublicListingRequest = async (): Promise<void> => {
+  await api.post('/users/contact-link/public-request');
+};
+
+interface PublicListingRequestsResponse {
+  success: boolean;
+  data: { requests: PublicListingRequest[] };
+}
+
+export const getPublicListingRequestsRequest = async (): Promise<PublicListingRequest[]> => {
+  const { data } = await api.get<PublicListingRequestsResponse>('/users/contact-link/public-requests');
+  return data.data.requests;
+};
+
+export const respondToPublicListingRequest = async (
+  visitorId: string,
+  accept: boolean,
+): Promise<void> => {
+  await api.patch(
+    `/users/contact-link/visitors/${encodeURIComponent(visitorId)}/public-request`,
+    { accept },
+  );
 };

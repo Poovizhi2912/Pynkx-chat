@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../stores/authStore';
+import { useSocket } from '../../../stores/socketStore';
 import { useTheme } from '../../../hooks/useTheme';
 import { useToast } from '../../../stores/toastStore';
 import { requestNotificationPermission } from '../../../utils/desktopNotifications';
@@ -10,6 +11,7 @@ import {
 } from '../../../utils/notificationPreferences';
 import {
   getContactLinkVisitorsRequest,
+  requestPublicListingRequest,
   setContactLinkVisitorPublishedRequest,
   updateProfileRequest,
 } from '../services/user.service';
@@ -20,12 +22,14 @@ import '../../../styles/pages/SubPages.scss';
 export const SettingsPage = () => {
   const { theme, toggleTheme } = useTheme();
   const { user, setUser, logout } = useAuth();
+  const { socket } = useSocket();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [desktopNotifications, setDesktopNotifications] = useState(false);
   const [isSavingDiscoverable, setIsSavingDiscoverable] = useState(false);
   const isDiscoverable = user?.isDiscoverable !== false;
   const directoryManagedBy = user?.directoryManagedByLinkOwner;
+  const publicListingRequested = user?.publicListingRequested === true;
   const [contactVisitors, setContactVisitors] = useState<ContactLinkVisitor[]>([]);
   const [isLoadingVisitors, setIsLoadingVisitors] = useState(true);
   const [publishingVisitorId, setPublishingVisitorId] = useState<string | null>(null);
@@ -51,15 +55,41 @@ export const SettingsPage = () => {
       }
     };
     void loadVisitors();
+    if (!socket) {
+      return () => {
+        cancelled = true;
+      };
+    }
+    const reload = () => {
+      void loadVisitors();
+    };
+    socket.on('directory_changed', reload);
+    socket.on('public_listing_requested', reload);
     return () => {
       cancelled = true;
+      socket.off('directory_changed', reload);
+      socket.off('public_listing_requested', reload);
     };
-  }, []);
+  }, [socket]);
 
   const handleLogout = async () => {
     await logout();
     showToast('Signed out', 'info');
     navigate('/login');
+  };
+
+  const handleAskToGoPublic = async () => {
+    if (!user || !directoryManagedBy || isDiscoverable || publicListingRequested) return;
+    setIsSavingDiscoverable(true);
+    try {
+      await requestPublicListingRequest();
+      setUser({ ...user, publicListingRequested: true });
+      showToast(`Asked @${directoryManagedBy.username} to add you to the public list`, 'info');
+    } catch (err) {
+      showToast(getApiErrorMessage(err, 'Could not send the public request'), 'error');
+    } finally {
+      setIsSavingDiscoverable(false);
+    }
   };
 
   const handleVisitorPublishedToggle = async (visitor: ContactLinkVisitor) => {
@@ -70,7 +100,7 @@ export const SettingsPage = () => {
       setContactVisitors((rows) =>
         rows.map((row) =>
           row.visitorId === visitor.visitorId
-            ? { ...row, publishedToDirectory: next }
+            ? { ...row, publishedToDirectory: next, publicListingRequested: false }
             : row,
         ),
       );
@@ -159,8 +189,11 @@ export const SettingsPage = () => {
               <strong>Public profile in search &amp; sidebar</strong>
               {directoryManagedBy ? (
                 <span>
-                  You joined through @{directoryManagedBy.username}&apos;s contact link. Only they
-                  can choose whether you appear in the global directory.
+                  {isDiscoverable
+                    ? `You are in the public directory. @${directoryManagedBy.username} still controls this.`
+                    : publicListingRequested
+                      ? `You asked @${directoryManagedBy.username} to add you to the public list. They will get a prompt to allow it.`
+                      : `You joined through @${directoryManagedBy.username}'s contact link and stay private until they add you to the public list.`}
                 </span>
               ) : (
                 <span>
@@ -172,9 +205,17 @@ export const SettingsPage = () => {
             <button
               type="button"
               className="subpage__btn subpage__btn--secondary"
-              disabled={!user || isSavingDiscoverable || Boolean(directoryManagedBy)}
+              disabled={
+                !user ||
+                isSavingDiscoverable ||
+                (Boolean(directoryManagedBy) && (isDiscoverable || publicListingRequested))
+              }
               onClick={() => {
-                if (!user || directoryManagedBy) return;
+                if (!user) return;
+                if (directoryManagedBy) {
+                  void handleAskToGoPublic();
+                  return;
+                }
                 void (async () => {
                   const next = !isDiscoverable;
                   setIsSavingDiscoverable(true);
@@ -198,10 +239,14 @@ export const SettingsPage = () => {
                 })();
               }}
             >
-              {directoryManagedBy
-                ? 'Managed by host'
-                : isSavingDiscoverable
-                  ? 'Saving...'
+              {isSavingDiscoverable
+                ? 'Saving...'
+                : directoryManagedBy
+                  ? isDiscoverable
+                    ? 'Public'
+                    : publicListingRequested
+                      ? 'Requested'
+                      : 'Ask to go public'
                   : isDiscoverable
                     ? 'Public'
                     : 'Private'}
@@ -224,7 +269,10 @@ export const SettingsPage = () => {
               <div className="subpage__row" key={visitor.visitorId}>
                 <div className="subpage__row-info">
                   <strong>{visitor.name}</strong>
-                  <span>@{visitor.username}</span>
+                  <span>
+                    @{visitor.username}
+                    {visitor.publicListingRequested ? ' · asked to be public' : ''}
+                  </span>
                 </div>
                 <button
                   type="button"

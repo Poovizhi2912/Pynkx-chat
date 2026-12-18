@@ -10,6 +10,7 @@ import { GuestRoute } from './routes/GuestRoute';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { AuthInitializer } from './components/AuthInitializer';
 import { ToastContainer } from './components/ToastContainer';
+import { PublicListingPrompt } from './features/users/components/PublicListingPrompt';
 
 export const App = () => {
   return (
@@ -32,6 +33,7 @@ export const App = () => {
 
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        <PublicListingPrompt />
         <ToastContainer />
       </BrowserRouter>
     </>

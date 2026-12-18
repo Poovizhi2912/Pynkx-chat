@@ -51,6 +51,47 @@ export const getContactLinkVisitors = asyncHandler(
   },
 );
 
+export const requestPublicListing = asyncHandler(
+  async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.user) {
+      throw new AppError('Authentication required.', 401);
+    }
+    await contactLinkService.requestPublicListing(req.user.id);
+    res.status(200).json({
+      success: true,
+      data: { requested: true },
+    });
+  },
+);
+
+export const getPublicListingRequests = asyncHandler(
+  async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.user) {
+      throw new AppError('Authentication required.', 401);
+    }
+    const requests = await contactLinkService.listPublicListingRequests(req.user.id);
+    res.status(200).json({
+      success: true,
+      data: { requests },
+    });
+  },
+);
+
+export const respondToPublicListingRequest = asyncHandler(
+  async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.user) {
+      throw new AppError('Authentication required.', 401);
+    }
+    const visitorId = String(req.params.visitorId || '');
+    const accept = Boolean(req.body?.accept);
+    await contactLinkService.respondToPublicListingRequest(req.user.id, visitorId, accept);
+    res.status(200).json({
+      success: true,
+      data: { visitorId, accept },
+    });
+  },
+);
+
 export const setContactLinkVisitorPublished = asyncHandler(
   async (req: AuthenticatedRequest, res: Response) => {
     if (!req.user) {

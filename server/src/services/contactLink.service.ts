@@ -25,7 +25,15 @@ export interface ContactLinkVisitorRow {
   username: string;
   profilePicture?: string;
   publishedToDirectory: boolean;
+  publicListingRequested: boolean;
   connectedAt: Date;
+}
+
+export interface PublicListingRequest {
+  visitorId: string;
+  name: string;
+  username: string;
+  profilePicture?: string;
 }
 
 export interface DirectoryManagerInfo {
@@ -112,6 +120,7 @@ export const listContactLinkVisitors = async (linkOwnerUserId: string): Promise<
       username: visitor.username,
       profilePicture: visitor.profilePicture,
       publishedToDirectory: row.publishedToDirectory === true,
+      publicListingRequested: row.publicListingRequested === true && row.publishedToDirectory !== true,
       connectedAt: row.createdAt,
     });
   }
@@ -129,7 +138,7 @@ export const setVisitorPublishedByOwner = async (
 
   const updated = await ContactLinkConnectionModel.findOneAndUpdate(
     { linkOwnerId: linkOwnerUserId, visitorId: visitorUserId },
-    { publishedToDirectory: published },
+    { publishedToDirectory: published, publicListingRequested: false },
     { new: true },
   );
 
@@ -146,6 +155,98 @@ export const setVisitorPublishedByOwner = async (
   emitDirectoryChanged(linkOwnerUserId, visitorUserId);
   const io = getSocketServer();
   io?.emit('directory_changed', {});
+};
+
+const toPublicListingRequest = (
+  visitor: PopulatedUserStub,
+): PublicListingRequest => ({
+  visitorId: visitor._id.toString(),
+  name: visitor.name,
+  username: visitor.username,
+  profilePicture: visitor.profilePicture,
+});
+
+export const getVisitorPublicListingRequested = async (visitorUserId: string): Promise<boolean> => {
+  const row = await ContactLinkConnectionModel.findOne({ visitorId: visitorUserId })
+    .sort({ createdAt: 1 })
+    .select('publicListingRequested publishedToDirectory')
+    .lean();
+  return Boolean(row && row.publicListingRequested === true && row.publishedToDirectory !== true);
+};
+
+export const requestPublicListing = async (visitorUserId: string): Promise<void> => {
+  const row = await ContactLinkConnectionModel.findOne({ visitorId: visitorUserId }).sort({
+    createdAt: 1,
+  });
+  if (!row) {
+    throw new AppError('Your directory visibility is not managed by a contact link.', 403);
+  }
+  if (row.publishedToDirectory) {
+    throw new AppError('You are already in the public directory.', 400);
+  }
+
+  row.publicListingRequested = true;
+  await row.save();
+
+  const visitor = await UserModel.findById(visitorUserId).select('name username profilePicture');
+  const ownerId = row.linkOwnerId.toString();
+  const payload: PublicListingRequest = {
+    visitorId: visitorUserId,
+    name: visitor?.name ?? 'Someone',
+    username: visitor?.username ?? 'user',
+    profilePicture: visitor?.profilePicture,
+  };
+
+  const io = getSocketServer();
+  io?.to(`user:${ownerId}`).emit('public_listing_requested', payload);
+  emitDirectoryChanged(ownerId, visitorUserId);
+};
+
+export const listPublicListingRequests = async (
+  linkOwnerUserId: string,
+): Promise<PublicListingRequest[]> => {
+  const rows = await ContactLinkConnectionModel.find({
+    linkOwnerId: linkOwnerUserId,
+    publicListingRequested: true,
+    publishedToDirectory: { $ne: true },
+  })
+    .sort({ updatedAt: -1 })
+    .populate('visitorId', PUBLIC_USER_PROJECTION);
+
+  const result: PublicListingRequest[] = [];
+  for (const row of rows) {
+    const visitor = row.visitorId;
+    if (!visitor || !isPopulatedUser(visitor)) continue;
+    result.push(toPublicListingRequest(visitor));
+  }
+  return result;
+};
+
+export const respondToPublicListingRequest = async (
+  linkOwnerUserId: string,
+  visitorUserId: string,
+  accept: boolean,
+): Promise<void> => {
+  if (accept) {
+    await setVisitorPublishedByOwner(linkOwnerUserId, visitorUserId, true);
+  } else {
+    if (!mongoose.Types.ObjectId.isValid(visitorUserId)) {
+      throw new AppError('Invalid visitor.', 400);
+    }
+    const updated = await ContactLinkConnectionModel.findOneAndUpdate(
+      { linkOwnerId: linkOwnerUserId, visitorId: visitorUserId, publicListingRequested: true },
+      { publicListingRequested: false },
+      { new: true },
+    );
+    if (!updated) {
+      throw new AppError('This person has not asked to be public.', 404);
+    }
+    emitDirectoryChanged(linkOwnerUserId, visitorUserId);
+  }
+
+  getSocketServer()?.to(`user:${visitorUserId}`).emit('public_listing_resolved', {
+    accepted: accept,
+  });
 };
 
 /** Users who may appear in directory/search while still private (contact-link connection). */

@@ -6,6 +6,8 @@ export interface IContactLinkConnection extends Document {
   visitorId: Types.ObjectId;
   /** When true, link owner has allowed this visitor in the global directory. */
   publishedToDirectory: boolean;
+  /** Visitor asked the link owner to add them to the public directory. */
+  publicListingRequested: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +25,10 @@ const contactLinkConnectionSchema = new Schema<IContactLinkConnection>(
       required: true,
     },
     publishedToDirectory: {
+      type: Boolean,
+      default: false,
+    },
+    publicListingRequested: {
       type: Boolean,
       default: false,
     },
