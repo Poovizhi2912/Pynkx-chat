@@ -6,11 +6,12 @@
   flex-direction: column;
   align-items: flex-start;
   width: 100%;
-  margin-bottom: $space-1;
+  margin-bottom: $space-3;
 
   &--own {
     align-items: flex-end;
   }
+
   animation: message-in-own 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
   @include reduce-motion;
 
@@ -27,7 +28,7 @@
 .message-bubble-stack {
   display: flex;
   flex-direction: column;
-  gap: $space-2;
+  gap: 6px;
   max-width: min(82%, 360px);
 
   @include respond-below('md') {
@@ -36,69 +37,68 @@
 
   &--own {
     align-items: flex-end;
+
+    .message-bubble__meta--below {
+      justify-content: flex-end;
+    }
   }
 
   &--peer {
     align-items: flex-start;
+
+    .message-bubble__meta--below {
+      justify-content: flex-start;
+    }
   }
 }
 
 .message-bubble__sender {
-  margin-bottom: 2px;
-  margin-left: $space-1;
-  font-size: 11px;
+  margin-bottom: 4px;
+  margin-left: 2px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--accent-primary);
+  color: var(--chat-meta-text);
+  letter-spacing: -0.01em;
 }
 
 .message-bubble {
   position: relative;
-  max-width: min(72%, 520px);
-
-  @include respond-below('md') {
-    max-width: min(88%, 520px);
-  }
-  padding: 10px 18px;
-  border-radius: 9999px;
-  box-shadow: var(--shadow-sm);
+  max-width: 100%;
+  width: fit-content;
+  padding: 16px 20px;
+  border-radius: 22px;
+  box-shadow: none;
   word-break: break-word;
 
   &--own {
     background-color: var(--bubble-sent-bg);
     color: var(--bubble-sent-text);
-    border-bottom-right-radius: $radius-md;
-    box-shadow: 0 4px 14px rgba(194, 0, 88, 0.22);
+    border: none;
 
     .message-bubble__quote {
-      border-left-color: currentColor;
-      background-color: rgba(255, 255, 255, 0.14);
+      border-left-color: rgba(255, 255, 255, 0.55);
+      background-color: rgba(255, 255, 255, 0.12);
     }
 
     .message-bubble__quote-snippet {
       color: inherit;
-      opacity: 0.85;
+      opacity: 0.9;
     }
 
-    [data-theme='dark'] & {
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-
-      .message-bubble__quote {
-        background-color: rgba(38, 12, 20, 0.1);
-      }
+    .message-bubble__file {
+      background-color: rgba(255, 255, 255, 0.12);
     }
   }
 
   &--peer {
     background-color: var(--bubble-received-bg);
     color: var(--bubble-received-text);
-    border: 1px solid var(--border-subtle);
-    border-bottom-left-radius: $radius-md;
-    box-shadow: none;
+    border: 1px solid var(--bubble-border);
   }
 
   &__content {
     font-size: $font-size-sm;
-    line-height: 1.45;
+    line-height: 1.5;
     white-space: pre-wrap;
 
     &--deleted {
@@ -108,77 +108,30 @@
   }
 
   &--media {
-    max-width: 100%;
     width: 100%;
-    padding: 5px;
+    padding: 12px;
     border-radius: 22px;
-    border: 1px solid var(--border-subtle);
-    background-color: var(--bg-surface);
-    color: var(--text-primary);
-    box-shadow: 0 10px 28px rgba(194, 0, 88, 0.1);
+    border: 1px solid var(--bubble-border);
+    background-color: var(--bubble-received-bg);
+    color: var(--bubble-received-text);
+    box-shadow: none;
     overflow: visible;
 
     &.message-bubble--own {
-      background-color: var(--bg-surface);
-      color: var(--text-primary);
-      border-bottom-right-radius: $radius-sm;
-      box-shadow: 0 12px 32px rgba(194, 0, 88, 0.14);
-
-      &::before,
-      &::after {
-        content: '';
-        position: absolute;
-        z-index: -1;
-        pointer-events: none;
-        background: linear-gradient(145deg, var(--accent-primary), #ff4d9d);
-      }
-
-      &::before {
-        width: 52px;
-        height: 52px;
-        top: -8px;
-        left: -12px;
-        border-radius: 58% 42% 55% 45%;
-      }
-
-      &::after {
-        width: 44px;
-        height: 44px;
-        right: -8px;
-        bottom: -10px;
-        border-radius: 45% 55% 40% 60%;
-        opacity: 0.92;
-      }
+      background-color: var(--bubble-received-bg);
+      color: var(--bubble-received-text);
+      border: 1px solid var(--bubble-border);
 
       .message-bubble__menu-toggle {
         background-color: rgba(255, 255, 255, 0.92);
         border: 1px solid var(--border-subtle);
-        box-shadow: var(--shadow-sm);
-        color: var(--text-secondary);
-      }
-    }
-
-    &.message-bubble--peer {
-      border-bottom-left-radius: $radius-sm;
-      box-shadow: var(--shadow-sm);
-
-      &::before {
-        content: '';
-        position: absolute;
-        z-index: -1;
-        width: 40px;
-        height: 40px;
-        top: -6px;
-        right: -10px;
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--accent-primary) 22%, transparent);
-        pointer-events: none;
+        color: #c20058;
       }
     }
 
     .message-bubble__quote {
-      margin: $space-1 $space-1 $space-2;
-      width: calc(100% - #{$space-2});
+      margin: 0 0 $space-2;
+      width: 100%;
     }
   }
 
@@ -186,8 +139,8 @@
     position: relative;
     display: block;
     overflow: hidden;
-    border-radius: 16px;
-    background-color: #0a0a0c;
+    border-radius: 14px;
+    background-color: #f5f0f0;
 
     &:hover .message-bubble__media-actions,
     &:focus-within .message-bubble__media-actions {
@@ -246,13 +199,13 @@
     min-width: 200px;
     max-width: 320px;
     max-height: 340px;
-    border-radius: 16px;
+    border-radius: 14px;
     object-fit: cover;
     vertical-align: middle;
 
     &--gif {
       object-fit: contain;
-      background-color: #0a0a0c;
+      background-color: #f5f0f0;
     }
   }
 
@@ -260,7 +213,7 @@
     display: block;
     max-width: 100%;
     max-height: 320px;
-    border-radius: $radius-md;
+    border-radius: 14px;
     background-color: #000;
   }
 
@@ -270,7 +223,7 @@
     gap: $space-2;
     padding: $space-2 $space-3;
     border-radius: $radius-md;
-    background-color: rgba(0, 0, 0, 0.06);
+    background-color: rgba(0, 0, 0, 0.05);
     color: inherit;
     text-decoration: none;
     font-size: $font-size-sm;
@@ -307,7 +260,7 @@
     padding: $space-2 $space-3;
     border-radius: $radius-md;
     border-left: 3px solid var(--accent-primary);
-    background-color: rgba(0, 0, 0, 0.06);
+    background-color: rgba(0, 0, 0, 0.05);
     cursor: pointer;
   }
 
@@ -339,6 +292,14 @@
 
     .message-bubble--media & {
       opacity: 0.85;
+    }
+
+    .message-bubble--own:not(.message-bubble--media) & {
+      color: rgba(255, 255, 255, 0.75);
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.12);
+      }
     }
 
     &:hover {
@@ -380,39 +341,39 @@
   &__meta {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: $space-1;
-    margin-top: $space-1;
-    font-size: 11px;
-    opacity: 0.8;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--chat-meta-text);
 
     &--below {
-      margin-top: 0;
-      padding: 0 $space-1;
-      opacity: 1;
-      color: var(--text-muted);
-
-      .message-bubble__time {
-        color: var(--text-secondary);
-        font-weight: 500;
-      }
+      padding: 0 4px;
     }
   }
 
+  &__time {
+    color: inherit;
+    font-weight: 500;
+  }
+
   &__status {
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: -0.04em;
+    color: var(--chat-meta-text);
 
     &--read {
-      color: #5bc0de;
+      color: var(--accent-primary);
     }
 
     &--delivered {
-      color: var(--text-muted);
+      color: var(--chat-meta-text);
+      opacity: 0.85;
     }
 
     &--sent {
-      color: var(--text-muted);
+      color: var(--chat-meta-text);
+      opacity: 0.75;
     }
   }
 }

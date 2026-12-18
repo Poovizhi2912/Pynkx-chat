@@ -59,15 +59,7 @@ export const LoginPage = () => {
     try {
       await login({ email: email.trim(), password });
       sessionStorage.setItem('post_login_welcome', '1');
-      const isPrivateLink =
-        Boolean(searchParams.get('redirect')) ||
-        searchParams.get('private') === '1' ||
-        searchParams.get('private') === 'true';
-      if (isPrivateLink) {
-        sessionStorage.setItem('is_private_login', '1');
-      } else {
-        sessionStorage.removeItem('is_private_login');
-      }
+      sessionStorage.removeItem('is_private_login');
       showToast('Welcome back!', 'success');
       navigate(redirectPath, { replace: true });
     } catch (err) {

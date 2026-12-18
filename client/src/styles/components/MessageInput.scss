@@ -8,7 +8,7 @@
 .message-input-wrap {
   position: relative;
   border-top: 1px solid var(--border-subtle);
-  background-color: var(--chat-panel-elevated);
+  background-color: var(--chat-messages-bg, var(--chat-panel-elevated));
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 

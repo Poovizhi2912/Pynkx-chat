@@ -56,8 +56,9 @@ export const MessageBubble = ({
   const isSharedImage =
     !message.deletedForEveryone &&
     (message.messageType === 'image' || message.messageType === 'gif');
+  const canDownloadSharedImage = isSharedImage && !isOwn;
 
-  const hasMenu = Boolean(onReply || onForward || onDelete || isSharedImage);
+  const hasMenu = Boolean(onReply || onForward || onDelete || canDownloadSharedImage);
 
   const handleDownloadMedia = useCallback(async () => {
     const src = resolveMediaUrl(message.content);
@@ -172,13 +173,15 @@ export const MessageBubble = ({
             >
               Open
             </a>
-            <button
-              type="button"
-              className="message-bubble__media-action"
-              onClick={() => void handleDownloadMedia()}
-            >
-              {downloadLabel}
-            </button>
+            {canDownloadSharedImage && (
+              <button
+                type="button"
+                className="message-bubble__media-action"
+                onClick={() => void handleDownloadMedia()}
+              >
+                {downloadLabel}
+              </button>
+            )}
           </div>
         </div>
       );
@@ -256,7 +259,7 @@ export const MessageBubble = ({
             Share / Forward
           </button>
         )}
-        {isSharedImage && (
+        {canDownloadSharedImage && (
           <button type="button" role="menuitem" onClick={() => void handleDownloadMedia()}>
             {message.messageType === 'gif' ? 'Download GIF' : 'Download image'}
           </button>
@@ -294,9 +297,7 @@ export const MessageBubble = ({
     (message.messageType === 'image' || message.messageType === 'gif');
 
   const meta = (
-    <div
-      className={`message-bubble__meta${isVisualMedia ? ' message-bubble__meta--below' : ''}`}
-    >
+    <div className="message-bubble__meta message-bubble__meta--below">
       <span className="message-bubble__time">{formatMessageTime(message.createdAt)}</span>
       {status && (
         <span
@@ -338,8 +339,6 @@ export const MessageBubble = ({
 
       {renderBody()}
 
-      {!isVisualMedia && meta}
-
       {hasMenu && (
         <button
           ref={toggleRef}
@@ -365,16 +364,12 @@ export const MessageBubble = ({
       {!isOwn && senderLabel ? (
         <span className="message-bubble__sender">{senderLabel}</span>
       ) : null}
-      {isVisualMedia ? (
-        <div
-          className={`message-bubble-stack ${isOwn ? 'message-bubble-stack--own' : 'message-bubble-stack--peer'}`}
-        >
-          {bubble}
-          {meta}
-        </div>
-      ) : (
-        bubble
-      )}
+      <div
+        className={`message-bubble-stack ${isOwn ? 'message-bubble-stack--own' : 'message-bubble-stack--peer'}`}
+      >
+        {bubble}
+        {meta}
+      </div>
     </div>
   );
 };

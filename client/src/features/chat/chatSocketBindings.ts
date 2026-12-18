@@ -82,6 +82,7 @@ export const bindChatSocket = (socket: Socket) => {
 
   const handleDirectoryChanged = () => {
     void useChatStore.getState().loadDirectoryUsers();
+    void useChatStore.getState().loadConversations();
     void getMeRequest()
       .then((freshUser) => useAuthStore.getState().setUser(freshUser))
       .catch(() => undefined);
