@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Message, MessageDeliveryStatus } from '../types/chat.types';
+import { downloadMediaUrl } from '../../../utils/downloadMedia';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { formatMessageTime } from '../../../utils/formatTime';
+import { useToast } from '../../../stores/toastStore';
 import '../../../styles/components/MessageBubble.scss';
 
 interface MessageBubbleProps {
@@ -38,6 +40,7 @@ export const MessageBubble = ({
   onDelete,
   onScrollToQuoted,
 }: MessageBubbleProps) => {
+  const { showToast } = useToast();
   const status = isOwn ? getDeliveryStatus(message, peerId) : null;
   const bubbleRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -50,7 +53,26 @@ export const MessageBubble = ({
     !message.deletedForEveryone &&
     Date.now() - new Date(message.createdAt).getTime() < DELETE_FOR_EVERYONE_MAX_MS;
 
-  const hasMenu = Boolean(onReply || onForward || onDelete);
+  const isSharedImage =
+    !message.deletedForEveryone &&
+    (message.messageType === 'image' || message.messageType === 'gif');
+
+  const hasMenu = Boolean(onReply || onForward || onDelete || isSharedImage);
+
+  const handleDownloadMedia = useCallback(async () => {
+    const src = resolveMediaUrl(message.content);
+    const fallback =
+      message.messageType === 'gif'
+        ? `pynkx-${message._id}.gif`
+        : `pynkx-${message._id}.jpg`;
+    try {
+      await downloadMediaUrl(src, fallback);
+      showToast('Download started', 'success');
+    } catch {
+      showToast('Could not download this image.', 'error');
+    }
+    setMenuOpen(false);
+  }, [message._id, message.content, message.messageType, showToast]);
 
   const updateMenuPosition = useCallback(() => {
     const anchor = toggleRef.current ?? bubbleRef.current;
@@ -125,6 +147,7 @@ export const MessageBubble = ({
 
     if (message.messageType === 'gif' || message.messageType === 'image') {
       const src = resolveMediaUrl(message.content);
+      const downloadLabel = message.messageType === 'gif' ? 'Download GIF' : 'Download image';
       return (
         <div className="message-bubble__media-frame">
           <a
@@ -140,6 +163,23 @@ export const MessageBubble = ({
               loading="lazy"
             />
           </a>
+          <div className="message-bubble__media-actions">
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="message-bubble__media-action"
+            >
+              Open
+            </a>
+            <button
+              type="button"
+              className="message-bubble__media-action"
+              onClick={() => void handleDownloadMedia()}
+            >
+              {downloadLabel}
+            </button>
+          </div>
         </div>
       );
     }
@@ -214,6 +254,11 @@ export const MessageBubble = ({
             }}
           >
             Share / Forward
+          </button>
+        )}
+        {isSharedImage && (
+          <button type="button" role="menuitem" onClick={() => void handleDownloadMedia()}>
+            {message.messageType === 'gif' ? 'Download GIF' : 'Download image'}
           </button>
         )}
         {onDelete && (

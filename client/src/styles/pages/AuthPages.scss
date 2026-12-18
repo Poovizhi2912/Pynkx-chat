@@ -8,8 +8,9 @@
 
   &__row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: $space-3;
+    min-width: 0;
 
     @include respond-below('sm') {
       grid-template-columns: 1fr;
@@ -20,6 +21,7 @@
     display: flex;
     flex-direction: column;
     gap: $space-2;
+    min-width: 0;
 
     label {
       font-size: $font-size-xs;
@@ -28,6 +30,9 @@
     }
 
     input {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       padding: $space-3 $space-4;
       border-radius: $radius-md;
       border: 1px solid var(--border-subtle);
@@ -48,6 +53,49 @@
         box-shadow: 0 0 0 3px var(--accent-soft);
       }
     }
+  }
+
+  &__handle-field {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    border-radius: $radius-md;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-surface-alt);
+    overflow: hidden;
+    transition: border-color $transition-fast, background-color $transition-fast,
+      box-shadow $transition-fast;
+
+    &:focus-within {
+      border-color: var(--accent-primary);
+      background-color: var(--bg-surface);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+
+      &:focus {
+        border: none;
+        background: transparent;
+        box-shadow: none;
+      }
+    }
+  }
+
+  &__handle-prefix {
+    display: inline-flex;
+    align-items: center;
+    padding-left: $space-4;
+    font-size: $font-size-sm;
+    font-weight: 600;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    user-select: none;
   }
 
   &__submit {

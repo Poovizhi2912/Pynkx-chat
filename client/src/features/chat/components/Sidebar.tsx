@@ -6,6 +6,7 @@ import { Avatar } from '../../../components/Avatar';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { ConversationList } from './ConversationList';
 import { ConversationItem } from './ConversationItem';
+import { AddGroupMembersModal } from './AddGroupMembersModal';
 import { CreateGroupModal } from './CreateGroupModal';
 import {
   SidebarPersonContextMenu,
@@ -23,7 +24,7 @@ import {
   type SidebarPeopleFilter,
 } from '../../../utils/sidebarPreferences';
 import { useChatStore } from '../../../stores/chatStore';
-import { isGroupConversation } from '../utils/conversationDisplay';
+import { isGroupConversation, resolveContactGroup } from '../utils/conversationDisplay';
 import '../../../styles/components/Sidebar.scss';
 import { AppIcon, DarkThemeIcon, LightThemeIcon, PinIcon, SettingsIcon } from '../../../assets/ExportIcons';
 
@@ -79,6 +80,8 @@ export const Sidebar = ({
   const [personContextMenu, setPersonContextMenu] =
     useState<SidebarPersonContextMenuState | null>(null);
   const [createGroupForPersonId, setCreateGroupForPersonId] = useState<string | null>(null);
+  const [addPeopleConversationId, setAddPeopleConversationId] = useState<string | null>(null);
+  const [isAddingGroupMembers, setIsAddingGroupMembers] = useState(false);
 
   const pinnedIds = useMemo(() => {
     void prefsVersion;
@@ -94,6 +97,7 @@ export const Sidebar = ({
   const isLoadingGroups = useChatStore((s) => s.isLoadingGroups);
   const createContactGroup = useChatStore((s) => s.createContactGroup);
   const addMemberToContactGroup = useChatStore((s) => s.addMemberToContactGroup);
+  const addMembersToContactGroup = useChatStore((s) => s.addMembersToContactGroup);
   const loadConversations = useChatStore((s) => s.loadConversations);
 
   const usersById = useMemo(() => {
@@ -267,6 +271,34 @@ export const Sidebar = ({
     });
   }, [contactGroups, conversations]);
 
+  const activeGroupConversation = useMemo(
+    () => groupConversations.find((conv) => conv._id === activeConversationId) ?? null,
+    [groupConversations, activeConversationId],
+  );
+
+  const addPeopleConversation = useMemo(() => {
+    if (!addPeopleConversationId) return null;
+    return groupConversations.find((conv) => conv._id === addPeopleConversationId) ?? null;
+  }, [addPeopleConversationId, groupConversations]);
+
+  const addPeopleTarget = useMemo(() => {
+    const conv = addPeopleConversation ?? activeGroupConversation;
+    if (!conv) return null;
+    const resolved = resolveContactGroup(conv, contactGroups);
+    if (resolved) {
+      return {
+        groupId: resolved._id,
+        groupName: resolved.name,
+        memberIds: resolved.members.map((m) => m._id),
+      };
+    }
+    return {
+      groupId: conv.groupId || conv._id,
+      groupName: conv.name?.trim() || 'Group',
+      memberIds: conv.participants.map((p) => p._id),
+    };
+  }, [addPeopleConversation, activeGroupConversation, contactGroups]);
+
   const showConversationList = hasSearch || peopleFilter === 'all';
 
   const showRecentAsConversations = peopleFilter === 'recent' && !hasSearch;
@@ -429,17 +461,55 @@ export const Sidebar = ({
                 : 'No users to show — try search or refresh later'}
             </div>
           ) : showGroupsView ? (
-            <div className="sidebar__people-list sidebar__people-list--chats">
-              {groupConversations.map((conv) => (
-                <ConversationItem
-                  key={conv._id}
-                  conversation={conv}
-                  currentUserId={currentUser._id}
-                  isActive={conv._id === activeConversationId}
-                  onSelect={onSelectConversation}
-                />
-              ))}
-            </div>
+            <>
+              {groupConversations.length > 0 && (
+                <div className="sidebar__groups-toolbar">
+                  <span className="sidebar__groups-toolbar-label">Your groups</span>
+                  <button
+                    type="button"
+                    className="sidebar__groups-add-btn"
+                    disabled={!activeGroupConversation}
+                    title={
+                      activeGroupConversation
+                        ? 'Add people to the selected group'
+                        : 'Select a group first'
+                    }
+                    onClick={() => {
+                      if (activeGroupConversation) {
+                        setAddPeopleConversationId(activeGroupConversation._id);
+                      }
+                    }}
+                  >
+                    Add people
+                  </button>
+                </div>
+              )}
+              <div className="sidebar__people-list sidebar__people-list--chats">
+                {groupConversations.map((conv) => (
+                  <div key={conv._id} className="sidebar__group-row">
+                    <ConversationItem
+                      conversation={conv}
+                      currentUserId={currentUser._id}
+                      isActive={conv._id === activeConversationId}
+                      onSelect={onSelectConversation}
+                    />
+                    <button
+                      type="button"
+                      className="sidebar__person-icon-btn sidebar__person-icon-btn--accent"
+                      title={`Add people to ${conv.name || 'group'}`}
+                      aria-label={`Add people to ${conv.name || 'group'}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectConversation(conv);
+                        setAddPeopleConversationId(conv._id);
+                      }}
+                    >
+                      +
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
           ) : showRecentAsConversations ? (
             <div className="sidebar__people-list sidebar__people-list--chats">
               {recentConversations.map((conv) => (
@@ -545,6 +615,28 @@ export const Sidebar = ({
           onRequestCreateGroup={() => setCreateGroupForPersonId(contextMenuPerson._id)}
         />
       )}
+
+      <AddGroupMembersModal
+        open={addPeopleConversationId !== null && addPeopleTarget !== null}
+        groupName={addPeopleTarget?.groupName ?? 'Group'}
+        currentUserId={currentUser._id}
+        existingMemberIds={addPeopleTarget?.memberIds ?? []}
+        people={peopleForGroupPicker}
+        isSubmitting={isAddingGroupMembers}
+        onClose={() => setAddPeopleConversationId(null)}
+        onAdd={(userIds) => {
+          if (!addPeopleTarget) return;
+          void (async () => {
+            setIsAddingGroupMembers(true);
+            try {
+              await addMembersToContactGroup(addPeopleTarget.groupId, userIds);
+              setAddPeopleConversationId(null);
+            } finally {
+              setIsAddingGroupMembers(false);
+            }
+          })();
+        }}
+      />
 
       <CreateGroupModal
         open={createGroupForPersonId !== null}

@@ -94,15 +94,20 @@ export const RegisterPage = () => {
 
           <div className="auth-form__group">
             <label htmlFor="register-username">Handle</label>
-            <input
-              id="register-username"
-              type="text"
-              placeholder="alex"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
+            <div className="auth-form__handle-field">
+              <span className="auth-form__handle-prefix" aria-hidden>
+                @
+              </span>
+              <input
+                id="register-username"
+                type="text"
+                placeholder="alex"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.replace(/^@+/, ''))}
+                required
+              />
+            </div>
           </div>
         </div>
 

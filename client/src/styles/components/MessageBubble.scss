@@ -183,10 +183,56 @@
   }
 
   &__media-frame {
+    position: relative;
     display: block;
     overflow: hidden;
     border-radius: 16px;
     background-color: #0a0a0c;
+
+    &:hover .message-bubble__media-actions,
+    &:focus-within .message-bubble__media-actions {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  &__media-actions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-2;
+    padding: $space-2 $space-3;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity $transition-fast, transform $transition-fast;
+    @include reduce-motion;
+
+    @include respond-below('md') {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  &__media-action {
+    padding: 4px $space-2;
+    border-radius: $radius-full;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background-color: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    text-decoration: none;
+    backdrop-filter: blur(6px);
+    transition: background-color $transition-fast;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.26);
+      text-decoration: none;
+    }
   }
 
   &__media-link {
